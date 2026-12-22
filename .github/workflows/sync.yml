@@ -9,6 +9,10 @@ on:
         description: "News articles to post to Discord again, such as skin-deep, roam-alone. Leave empty for a normal run."
         required: false
         default: ""
+      tag_existing:
+        description: "Add any missing tags to the news posts already on Discord."
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -56,5 +60,6 @@ jobs:
         env:
           DISCORD_NEWS_WEBHOOK: ${{ secrets.DISCORD_NEWS_WEBHOOK }}
           NEWS_ARTICLES: ${{ inputs.articles }}
+          TAG_EXISTING: ${{ inputs.tag_existing }}
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           GH_TOKEN: ${{ github.token }}

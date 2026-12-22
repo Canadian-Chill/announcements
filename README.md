@@ -12,5 +12,6 @@ Copies the posts in our Discord announcements channel so [chill-rust.ca](https:/
 
 - The forum's webhook link is the `DISCORD_NEWS_WEBHOOK` Actions secret. Without it, nothing is posted. Never put the link in a file.
 - `news-posted.json` lists the articles already posted. The script updates it before each post, so nothing is posted twice. To post older ones, or one again, run the workflow by hand and fill in `articles` with the ends of their links, such as `skin-deep`.
-- Posts are tagged "Game update" when the article has patch notes, otherwise "News", if the forum has those tags and the bot can see the channel.
-- `node news.mjs --preview` prints the newest article's post without sending it.
+- Posts are tagged "Game update" (has patch notes), "Event" (a word in `eventWords`), "Community" (community updates) or otherwise "News", if the forum has those tags and the bot can see the channel.
+- To add missing tags to older posts, run the workflow by hand with `tag_existing` ticked. The bot needs Manage Posts for that, and only touches posts made by the news webhook.
+- `node news.mjs --preview` prints the newest article's post and every article's tags, without sending anything.

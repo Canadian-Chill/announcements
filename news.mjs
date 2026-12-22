@@ -7,6 +7,7 @@ const chosen = (process.env.NEWS_ARTICLES ?? "").split(/[\s,]+/).filter(Boolean)
 const preview = process.argv.includes("--preview");
 const postedFile = "news-posted.json";
 const maxAgeMs = 14 * 24 * 60 * 60 * 1000;
+const eventWords = /\b(halloween|rustmas|christmas|new year|easter|valentines?|anniversary|birthday)\b/;
 const pauseMs = 2000;
 const accent = 0x7dd3fc;
 const userAgent = "DiscordBot (https://github.com, 1.0)";
@@ -40,19 +41,72 @@ async function loadPicture(article, retries = 3) {
   return loadPicture(article, retries - 1);
 }
 
+function tagNames(article) {
+  const words = [article.title, article.article, article.id].join(" ").toLowerCase().replace(/[^a-z0-9]+/g, " ");
+  const names = [];
+  if (article.patch) names.push("game update");
+  if (eventWords.test(words)) names.push("event");
+  if (words.includes("community update")) names.push("community");
+  return names.length ? names : ["news"];
+}
+
+const tagIds = (article, tags) => tagNames(article).map((name) => tags.find((tag) => tag.name.toLowerCase().includes(name))?.id).filter(Boolean);
+
+async function discord(path, options = {}, retries = 3) {
+  const headers = { Authorization: "Bot " + botToken, "User-Agent": userAgent, "Content-Type": "application/json" };
+  const response = await request(discordApi + path, { ...options, headers });
+  if (response.status !== 429 || !retries) return response;
+  const { retry_after: seconds } = await response.json();
+  await wait(Math.min(seconds, 30) * 1000);
+  return discord(path, options, retries - 1);
+}
+
+async function loadHook() {
+  const response = await request(webhook, { headers: { "User-Agent": userAgent } });
+  if (!response.ok) throw Error("Discord refused the news webhook: " + response.status);
+  return response.json();
+}
+
 async function findTags(article) {
-  const hook = await request(webhook, { headers: { "User-Agent": userAgent } });
-  if (!hook.ok) throw Error("Discord refused the news webhook: " + hook.status);
-  const { channel_id: channelId } = await hook.json();
-  const response = await request(`${discordApi}/channels/${channelId}`, { headers: { Authorization: "Bot " + botToken, "User-Agent": userAgent } });
+  const { channel_id: channelId } = await loadHook();
+  const response = await discord("/channels/" + channelId);
   if (!response.ok) {
     console.log(`Posting without a tag: the bot can't see the news channel (${response.status}).`);
     return [];
   }
-  const { available_tags: tags = [] } = await response.json();
-  const wanted = article.patch ? ["game update", "news"] : ["news", "game update"];
-  const match = wanted.map((name) => tags.find((tag) => tag.name.toLowerCase().includes(name))).find(Boolean);
-  return match ? [match.id] : [];
+  return tagIds(article, (await response.json()).available_tags ?? []);
+}
+
+async function read(path) {
+  const response = await discord(path);
+  if (!response.ok) throw Error(`Discord answered ${response.status} for ${path.split("?")[0]}`);
+  return response.json();
+}
+
+async function tagExisting() {
+  const [hook, articles] = await Promise.all([loadHook(), loadArticles()]);
+  const forum = await read("/channels/" + hook.channel_id);
+  const tags = forum.available_tags ?? [];
+  console.log("Tags in the forum: " + (tags.map((tag) => tag.name).join(", ") || "none"));
+  const [active, archived] = await Promise.all([read(`/guilds/${forum.guild_id}/threads/active`), read(`/channels/${forum.id}/threads/archived/public?limit=100`)]);
+  const threads = [...active.threads, ...archived.threads].filter((thread) => thread.parent_id === forum.id && thread.owner_id === hook.id);
+  console.log(`Posts from the news webhook: ${threads.length}`);
+  for (const thread of threads) {
+    const article = articles.find((candidate) => shorten(candidate.title, 100) === thread.name);
+    if (!article) {
+      console.log("Left alone, no matching article: " + thread.name);
+      continue;
+    }
+    const current = thread.applied_tags ?? [];
+    const next = [...new Set([...current, ...tagIds(article, tags)])].slice(0, 5);
+    const names = next.map((id) => tags.find((tag) => tag.id === id)?.name).join(", ") || "none";
+    if (next.length > current.length) {
+      const response = await discord("/channels/" + thread.id, { method: "PATCH", body: JSON.stringify({ applied_tags: next }) });
+      if (!response.ok) throw Error(`Discord answered ${response.status} when tagging ${thread.name}: ${await response.text()}`);
+      await wait(500);
+    }
+    console.log(`Tagged: ${thread.name} = ${names}`);
+  }
 }
 
 async function github(options = {}) {
@@ -107,10 +161,12 @@ async function post(article, posted) {
 
 async function run() {
   if (preview) {
-    const [article] = await loadArticles();
-    return console.log(JSON.stringify({ ...toMessage(article), picture: article.image }, null, 2));
+    const articles = await loadArticles();
+    console.log(JSON.stringify({ ...toMessage(articles[0]), picture: articles[0].image }, null, 2));
+    return console.log(articles.map((article) => article.title + " = " + tagNames(article).join(", ")).join("\n"));
   }
   if (!webhook) return console.log("DISCORD_NEWS_WEBHOOK isn't set, so no news is posted.");
+  if (process.env.TAG_EXISTING === "true") return tagExisting();
   const [articles, posted] = await Promise.all([loadArticles(), loadPosted()]);
   const oldestFirst = articles.toSorted((a, b) => a.date.localeCompare(b.date));
   if (chosen.length) {
