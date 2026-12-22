@@ -4,6 +4,7 @@ const api = process.env.DISCORD_API ?? "https://discord.com/api/v10";
 const { DISCORD_BOT_TOKEN: token, DISCORD_CHANNEL_ID: channelId } = process.env;
 const folder = process.argv[2];
 const maxPosts = 20;
+const firstDay = "2026-12-01";
 const maxImageBytes = 10 * 1024 * 1024;
 const postTypes = [0, 19];
 const viewChannel = 1n << 10n;
@@ -48,6 +49,7 @@ function cleanText(text, mentions = []) {
     .filter((line) => !line.trim() || line.replace(/@everyone|@here|<@&\d+>|\|\||[\s,|*_#-]/g, ""))
     .join("\n")
     .replace(/@(everyone|here)\b/g, "")
+    .replace(/[ \t]*<@&\d+>[ \t]*[!.]?[ \t]*$/gm, "")
     .replace(/<@&(\d+)>/g, (_, id) => (roleNames.has(id) ? "@" + roleNames.get(id) : ""))
     .replace(/<@!?(\d+)>/g, (_, id) => "@" + (people.get(id) ?? "member"))
     .replace(/<#(\d+)>/g, (_, id) => (channelNames.has(id) ? "#" + channelNames.get(id) : "our Discord"))
@@ -92,7 +94,7 @@ async function toPost(message) {
 }
 
 await mkdir(folder + "/images", { recursive: true });
-const announcements = messages.filter((message) => postTypes.includes(message.type));
+const announcements = messages.filter((message) => postTypes.includes(message.type) && message.timestamp >= firstDay);
 const posts = [];
 for (const message of announcements) {
   if (posts.length === maxPosts) break;
