@@ -88,6 +88,7 @@ async function explainPermissions(forum) {
   const [member, roles] = await Promise.all([read(`/guilds/${forum.guild_id}/members/${me.id}`), read(`/guilds/${forum.guild_id}/roles`)]);
   const held = [forum.guild_id, ...member.roles];
   const overwrites = forum.permission_overwrites ?? [];
+  console.log("This bot is called: " + me.username);
   const sources = [
     { from: "everyone", set: overwrites.filter((entry) => entry.id === forum.guild_id) },
     { from: "the bot's roles", set: overwrites.filter((entry) => member.roles.includes(entry.id)) },
