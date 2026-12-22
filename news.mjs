@@ -83,6 +83,30 @@ async function read(path) {
   return response.json();
 }
 
+async function explainPermissions(forum) {
+  const me = await read("/users/@me");
+  const [member, roles] = await Promise.all([read(`/guilds/${forum.guild_id}/members/${me.id}`), read(`/guilds/${forum.guild_id}/roles`)]);
+  const held = [forum.guild_id, ...member.roles];
+  const overwrites = forum.permission_overwrites ?? [];
+  const sources = [
+    { from: "everyone", set: overwrites.filter((entry) => entry.id === forum.guild_id) },
+    { from: "the bot's roles", set: overwrites.filter((entry) => member.roles.includes(entry.id)) },
+    { from: "the bot itself", set: overwrites.filter((entry) => entry.id === me.id) },
+  ];
+  for (const [name, bit] of Object.entries({ "View Channel": 1n << 10n, "Manage Posts": 1n << 34n, "Manage Channel": 1n << 4n })) {
+    const has = (value) => Boolean(BigInt(value) & bit);
+    let allowed = roles.some((role) => held.includes(role.id) && has(role.permissions));
+    const steps = ["server-wide " + (allowed ? "yes" : "no")];
+    for (const { from, set } of sources) {
+      const allow = set.some((entry) => has(entry.allow));
+      const deny = set.some((entry) => has(entry.deny));
+      if (allow || deny) steps.push(`${from} ${allow ? "allowed" : "denied"}`);
+      allowed = allow || (allowed && !deny);
+    }
+    console.log(`${name}: ${allowed ? "yes" : "no"} (${steps.join(", ")})`);
+  }
+}
+
 async function tagExisting() {
   const [hook, articles] = await Promise.all([loadHook(), loadArticles()]);
   const forum = await read("/channels/" + hook.channel_id);
@@ -102,6 +126,7 @@ async function tagExisting() {
     const names = next.map((id) => tags.find((tag) => tag.id === id)?.name).join(", ") || "none";
     if (next.length > current.length) {
       const response = await discord("/channels/" + thread.id, { method: "PATCH", body: JSON.stringify({ applied_tags: next }) });
+      if (response.status === 403) await explainPermissions(forum);
       if (!response.ok) throw Error(`Discord answered ${response.status} when tagging ${thread.name}: ${await response.text()}`);
       await wait(500);
     }
