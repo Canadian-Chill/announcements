@@ -10,7 +10,7 @@ on:
         required: false
         default: ""
       tag_existing:
-        description: "Add any missing tags to the news posts already on Discord."
+        description: "Add the role and any missing tags to the news posts already on Discord, without pinging anyone."
         type: boolean
         default: false
 

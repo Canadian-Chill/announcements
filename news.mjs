@@ -7,6 +7,9 @@ const chosen = (process.env.NEWS_ARTICLES ?? "").split(/[\s,]+/).filter(Boolean)
 const preview = process.argv.includes("--preview");
 const postedFile = "news-posted.json";
 const maxAgeMs = 14 * 24 * 60 * 60 * 1000;
+const newsRoleId = "1542242645278064803";
+const mention = `<@&${newsRoleId}>`;
+const noPings = { parse: [] };
 const eventWords = /\b(halloween|rustmas|christmas|new year|easter|valentines?|anniversary|birthday)\b/;
 const pauseMs = 2000;
 const accent = 0x7dd3fc;
@@ -23,13 +26,13 @@ async function loadArticles() {
   return posts.filter((post) => post.title && /^\/news\/[\w-]+$/.test(post.article));
 }
 
-function toMessage(article) {
+function toMessage(article, ping = false) {
   const link = site + article.article;
   const summary = shorten(article.take?.summary ?? article.summary ?? "", 1000);
   const changes = article.patch?.total ? `🔧 ${article.patch.total} ${article.patch.total === 1 ? "change" : "changes"} in the patch notes` : "";
   const description = [summary, changes, `**[Read it on chill-rust.ca →](${link})**`].filter(Boolean).join("\n\n");
   const embed = { title: shorten(article.title, 256), url: link, description, color: accent, timestamp: article.date, footer: { text: "Rust news from Facepunch Studios" } };
-  return { thread_name: shorten(article.title, 100), embeds: [embed], allowed_mentions: { parse: [] } };
+  return { thread_name: shorten(article.title, 100), content: mention, embeds: [embed], allowed_mentions: ping ? { roles: [newsRoleId] } : noPings };
 }
 
 async function loadPicture(article, retries = 3) {
@@ -108,7 +111,7 @@ async function explainPermissions(forum) {
   }
 }
 
-async function tagExisting() {
+async function updateExisting() {
   const [hook, articles] = await Promise.all([loadHook(), loadArticles()]);
   const forum = await read("/channels/" + hook.channel_id);
   const tags = forum.available_tags ?? [];
@@ -116,6 +119,10 @@ async function tagExisting() {
   const [active, archived] = await Promise.all([read(`/guilds/${forum.guild_id}/threads/active`), read(`/channels/${forum.id}/threads/archived/public?limit=100`)]);
   const threads = [...active.threads, ...archived.threads].filter((thread) => thread.parent_id === forum.id && thread.owner_id === hook.id);
   console.log(`Posts from the news webhook: ${threads.length}`);
+  const role = (await read(`/guilds/${forum.guild_id}/roles`)).find((candidate) => candidate.id === newsRoleId);
+  if (!role) throw Error("The news role doesn't exist on this server.");
+  console.log("News role: " + role.name);
+  for (const thread of threads) await addMention(thread);
   for (const thread of threads) {
     const article = articles.find((candidate) => shorten(candidate.title, 100) === thread.name);
     if (!article) {
@@ -155,23 +162,40 @@ async function savePosted(ids, sha, message) {
   return saved.content.sha;
 }
 
-async function send(message, picture, retries = 3) {
+async function callWebhook(url, options, retries = 3) {
+  const response = await request(url, { ...options, headers: { "User-Agent": userAgent, ...options.headers } });
+  if (response.status !== 429 || !retries) return response;
+  const { retry_after: seconds } = await response.json();
+  await wait(Math.min(seconds, 30) * 1000);
+  return callWebhook(url, options, retries - 1);
+}
+
+async function addMention(thread) {
+  const url = `${webhook}/messages/${thread.id}?thread_id=${thread.id}`;
+  const current = await callWebhook(url, {});
+  if (!current.ok) throw Error(`Discord answered ${current.status} when reading ${thread.name}`);
+  const { content } = await current.json();
+  if (content.includes(mention)) return;
+  const body = JSON.stringify({ content: [mention, content].filter(Boolean).join("\n"), allowed_mentions: noPings });
+  const response = await callWebhook(url, { method: "PATCH", headers: { "Content-Type": "application/json" }, body });
+  if (!response.ok) throw Error(`Discord answered ${response.status} when adding the role to ${thread.name}: ${await response.text()}`);
+  console.log("Role added: " + thread.name);
+  await wait(500);
+}
+
+async function send(message, picture) {
   const form = new FormData();
   if (picture) {
     message.embeds[0].image = { url: "attachment://news.webp" };
     form.append("files[0]", picture, "news.webp");
   }
   form.append("payload_json", JSON.stringify(message));
-  const response = await request(webhook + "?wait=true", { method: "POST", headers: { "User-Agent": userAgent }, body: form });
-  if (response.status !== 429 || !retries) return response;
-  const { retry_after: seconds } = await response.json();
-  await wait(Math.min(seconds, 30) * 1000);
-  return send(message, picture, retries - 1);
+  return callWebhook(webhook + "?wait=true", { method: "POST", body: form });
 }
 
-async function post(article, posted) {
+async function post(article, posted, ping) {
   const [tags, picture] = await Promise.all([findTags(article), loadPicture(article)]);
-  const message = { ...toMessage(article), applied_tags: tags };
+  const message = { ...toMessage(article, ping), applied_tags: tags };
   const before = posted.ids;
   const isRecorded = before.includes(article.id);
   if (!isRecorded) {
@@ -188,11 +212,11 @@ async function post(article, posted) {
 async function run() {
   if (preview) {
     const articles = await loadArticles();
-    console.log(JSON.stringify({ ...toMessage(articles[0]), picture: articles[0].image }, null, 2));
+    console.log(JSON.stringify({ ...toMessage(articles[0], true), picture: articles[0].image }, null, 2));
     return console.log(articles.map((article) => article.title + " = " + tagNames(article).join(", ")).join("\n"));
   }
   if (!webhook) return console.log("DISCORD_NEWS_WEBHOOK isn't set, so no news is posted.");
-  if (process.env.TAG_EXISTING === "true") return tagExisting();
+  if (process.env.TAG_EXISTING === "true") return updateExisting();
   const [articles, posted] = await Promise.all([loadArticles(), loadPosted()]);
   const oldestFirst = articles.toSorted((a, b) => a.date.localeCompare(b.date));
   if (chosen.length) {
@@ -207,7 +231,7 @@ async function run() {
   const isNew = (article) => !posted.ids.includes(article.id) && Date.now() - Date.parse(article.date) < maxAgeMs;
   const article = oldestFirst.find(isNew);
   if (!article) return console.log("No new articles.");
-  await post(article, posted);
+  await post(article, posted, true);
 }
 
 await run();
