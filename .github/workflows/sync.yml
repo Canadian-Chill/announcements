@@ -1,0 +1,43 @@
+name: Copy announcements
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: sync
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the posts saved last time
+        run: |
+          mkdir out
+          if git fetch --depth 1 origin posts; then git archive FETCH_HEAD | tar -x -C out; fi
+      - name: Copy the latest announcements
+        run: node sync.mjs out
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_CHANNEL_ID: ${{ vars.DISCORD_CHANNEL_ID }}
+      - name: Save them if anything changed
+        run: |
+          cd out
+          git init -q -b posts
+          git add -A
+          if git -C .. rev-parse -q --verify FETCH_HEAD && [ "$(git write-tree)" = "$(git -C .. rev-parse FETCH_HEAD^{tree})" ]; then echo "Nothing new"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Update announcements"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -q --force "https://github.com/$GITHUB_REPOSITORY.git" posts
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Keep the timer switched on
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/sync.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
