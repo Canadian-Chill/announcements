@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
+    inputs:
+      articles:
+        description: "News articles to post to Discord again, such as skin-deep, roam-alone. Leave empty for a normal run."
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -50,5 +55,6 @@ jobs:
         run: node news.mjs
         env:
           DISCORD_NEWS_WEBHOOK: ${{ secrets.DISCORD_NEWS_WEBHOOK }}
+          NEWS_ARTICLES: ${{ inputs.articles }}
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           GH_TOKEN: ${{ github.token }}

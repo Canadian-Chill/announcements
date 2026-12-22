@@ -11,6 +11,6 @@ Copies the posts in our Discord announcements channel so [chill-rust.ca](https:/
 `news.mjs` runs on the same timer. When a new Facepunch article appears on [our news page](https://chill-rust.ca/news), it creates a post in our Discord news forum that links to the article on our site.
 
 - The forum's webhook link is the `DISCORD_NEWS_WEBHOOK` Actions secret. Without it, nothing is posted. Never put the link in a file.
-- `news-posted.json` lists the articles already posted. The script updates it before each post, so nothing is posted twice. To post one again, remove its line.
+- `news-posted.json` lists the articles already posted. The script updates it before each post, so nothing is posted twice. To post older ones, or one again, run the workflow by hand and fill in `articles` with the ends of their links, such as `skin-deep`.
 - Posts are tagged "Game update" when the article has patch notes, otherwise "News", if the forum has those tags and the bot can see the channel.
 - `node news.mjs --preview` prints the newest article's post without sending it.

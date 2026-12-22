@@ -3,6 +3,7 @@ const discordApi = process.env.DISCORD_API ?? "https://discord.com/api/v10";
 const githubApi = process.env.GITHUB_API_URL ?? "https://api.github.com";
 const { DISCORD_BOT_TOKEN: botToken, GH_TOKEN: githubToken, GITHUB_REPOSITORY: repository } = process.env;
 const webhook = process.env.DISCORD_NEWS_WEBHOOK?.trim();
+const chosen = (process.env.NEWS_ARTICLES ?? "").split(/[\s,]+/).filter(Boolean);
 const preview = process.argv.includes("--preview");
 const postedFile = "news-posted.json";
 const maxAgeMs = 14 * 24 * 60 * 60 * 1000;
@@ -79,6 +80,22 @@ async function send(message, picture) {
   return request(webhook + "?wait=true", { method: "POST", headers: { "User-Agent": userAgent }, body: form });
 }
 
+async function post(article, posted) {
+  const [tags, picture] = await Promise.all([findTags(article), loadPicture(article)]);
+  const message = { ...toMessage(article), applied_tags: tags };
+  const before = posted.ids;
+  const isRecorded = before.includes(article.id);
+  if (!isRecorded) {
+    posted.ids = [article.id, ...before];
+    posted.sha = await savePosted(posted.ids, posted.sha, "Post news: " + article.title);
+  }
+  const response = await send(message, picture);
+  if (response.ok) return console.log("Posted: " + article.title);
+  const reason = await response.text();
+  if (response.status < 500 && !isRecorded) await savePosted(before, posted.sha, "Try again later: " + article.title);
+  throw Error(`Discord answered ${response.status}: ${reason}`);
+}
+
 async function run() {
   if (preview) {
     const [article] = await loadArticles();
@@ -86,18 +103,17 @@ async function run() {
   }
   if (!webhook) return console.log("DISCORD_NEWS_WEBHOOK isn't set, so no news is posted.");
   const [articles, posted] = await Promise.all([loadArticles(), loadPosted()]);
+  const oldestFirst = articles.toSorted((a, b) => a.date.localeCompare(b.date));
+  if (chosen.length) {
+    const missing = chosen.filter((slug) => !articles.some((article) => article.article === "/news/" + slug));
+    if (missing.length) throw Error("Not on the news page: " + missing.join(", "));
+    for (const article of oldestFirst.filter((candidate) => chosen.includes(candidate.article.slice(6)))) await post(article, posted);
+    return;
+  }
   const isNew = (article) => !posted.ids.includes(article.id) && Date.now() - Date.parse(article.date) < maxAgeMs;
-  const article = articles.filter(isNew).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const article = oldestFirst.find(isNew);
   if (!article) return console.log("No new articles.");
-
-  const [tags, picture] = await Promise.all([findTags(article), loadPicture(article)]);
-  const message = { ...toMessage(article), applied_tags: tags };
-  const sha = await savePosted([article.id, ...posted.ids], posted.sha, "Post news: " + article.title);
-  const response = await send(message, picture);
-  if (response.ok) return console.log("Posted: " + article.title);
-  const reason = await response.text();
-  if (response.status < 500) await savePosted(posted.ids, sha, "Try again later: " + article.title);
-  throw Error(`Discord answered ${response.status}: ${reason}`);
+  await post(article, posted);
 }
 
 await run();
