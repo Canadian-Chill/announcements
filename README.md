@@ -5,3 +5,12 @@ Copies the posts in our Discord announcements channel so [chill-rust.ca](https:/
 - `sync.mjs` reads the channel with a read-only Discord bot.
 - The `posts` branch holds the latest posts and their pictures. It is rewritten on every change, so it keeps no history.
 - The bot token is the `DISCORD_BOT_TOKEN` Actions secret, and the channel is the `DISCORD_CHANNEL_ID` Actions variable. Never put the token in a file.
+
+## Rust news
+
+`news.mjs` runs on the same timer. When a new Facepunch article appears on [our news page](https://chill-rust.ca/news), it creates a post in our Discord news forum that links to the article on our site.
+
+- The forum's webhook link is the `DISCORD_NEWS_WEBHOOK` Actions secret. Without it, nothing is posted. Never put the link in a file.
+- `news-posted.json` lists the articles already posted. The script updates it before each post, so nothing is posted twice. To post one again, remove its line.
+- Posts are tagged "Game update" when the article has patch notes, otherwise "News", if the forum has those tags and the bot can see the channel.
+- `node news.mjs --preview` prints the newest article's post without sending it.
