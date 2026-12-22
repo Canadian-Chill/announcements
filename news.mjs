@@ -7,10 +7,12 @@ const chosen = (process.env.NEWS_ARTICLES ?? "").split(/[\s,]+/).filter(Boolean)
 const preview = process.argv.includes("--preview");
 const postedFile = "news-posted.json";
 const maxAgeMs = 14 * 24 * 60 * 60 * 1000;
+const pauseMs = 2000;
 const accent = 0x7dd3fc;
 const userAgent = "DiscordBot (https://github.com, 1.0)";
 
 const request = (url, options = {}) => fetch(url, { signal: AbortSignal.timeout(20000), ...options });
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const shorten = (text, max) => (text.length > max ? text.slice(0, max - 1).trimEnd() + "…" : text);
 
 async function loadArticles() {
@@ -29,10 +31,13 @@ function toMessage(article) {
   return { thread_name: shorten(article.title, 100), embeds: [embed], allowed_mentions: { parse: [] } };
 }
 
-async function loadPicture(article) {
+async function loadPicture(article, retries = 3) {
   if (!article.image?.startsWith("/news-image/")) return null;
   const response = await request(site + article.image);
-  return response.ok ? response.blob() : null;
+  if (response.ok) return response.blob();
+  if (!retries) throw Error(`The picture for ${article.title} answered ${response.status}`);
+  await wait(pauseMs);
+  return loadPicture(article, retries - 1);
 }
 
 async function findTags(article) {
@@ -70,14 +75,18 @@ async function savePosted(ids, sha, message) {
   return saved.content.sha;
 }
 
-async function send(message, picture) {
+async function send(message, picture, retries = 3) {
   const form = new FormData();
   if (picture) {
     message.embeds[0].image = { url: "attachment://news.webp" };
     form.append("files[0]", picture, "news.webp");
   }
   form.append("payload_json", JSON.stringify(message));
-  return request(webhook + "?wait=true", { method: "POST", headers: { "User-Agent": userAgent }, body: form });
+  const response = await request(webhook + "?wait=true", { method: "POST", headers: { "User-Agent": userAgent }, body: form });
+  if (response.status !== 429 || !retries) return response;
+  const { retry_after: seconds } = await response.json();
+  await wait(Math.min(seconds, 30) * 1000);
+  return send(message, picture, retries - 1);
 }
 
 async function post(article, posted) {
@@ -107,7 +116,10 @@ async function run() {
   if (chosen.length) {
     const missing = chosen.filter((slug) => !articles.some((article) => article.article === "/news/" + slug));
     if (missing.length) throw Error("Not on the news page: " + missing.join(", "));
-    for (const article of oldestFirst.filter((candidate) => chosen.includes(candidate.article.slice(6)))) await post(article, posted);
+    for (const article of oldestFirst.filter((candidate) => chosen.includes(candidate.article.slice(6)))) {
+      await post(article, posted);
+      await wait(pauseMs);
+    }
     return;
   }
   const isNew = (article) => !posted.ids.includes(article.id) && Date.now() - Date.parse(article.date) < maxAgeMs;
