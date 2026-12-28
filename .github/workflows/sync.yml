@@ -50,27 +50,36 @@ jobs:
         run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/sync.yml/enable"
         env:
           GH_TOKEN: ${{ github.token }}
-  champions:
+  record:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [champions, poll]
+    env:
+      BRANCH: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
-      - name: Get the champions saved last time
+      - name: Get what was saved last time
         run: |
           status=0
-          git ls-remote --exit-code --heads origin champions || status=$?
-          if [ "$status" = 0 ]; then git fetch --depth 1 origin champions && git worktree add -B champions out FETCH_HEAD
-          elif [ "$status" = 2 ]; then git worktree add --orphan -b champions out
+          git ls-remote --exit-code --heads origin "$BRANCH" || status=$?
+          if [ "$status" = 0 ]; then git fetch --depth 1 origin "$BRANCH" && git worktree add -B "$BRANCH" out FETCH_HEAD
+          elif [ "$status" = 2 ]; then git worktree add --orphan -b "$BRANCH" out
           else exit "$status"; fi
-      - name: Record who leads this wipe
-        run: node champions.mjs out/champions.json
+      - name: Record who leads this wipe, or the map poll
+        run: node "$BRANCH.mjs" "out/$BRANCH.json"
+        env:
+          DISCORD_BOT_TOKEN: ${{ matrix.name == 'poll' && secrets.DISCORD_BOT_TOKEN || '' }}
+          RUSTMAPS_API_KEY: ${{ matrix.name == 'poll' && secrets.RUSTMAPS_API_KEY || '' }}
       - name: Save them if anything changed
         run: |
           cd out
           git add -A
           if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Update champions"
-          git push -q origin champions
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Update $BRANCH"
+          git push -q origin "$BRANCH"
   news:
     runs-on: ubuntu-latest
     timeout-minutes: 5

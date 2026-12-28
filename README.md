@@ -23,3 +23,11 @@ Copies the posts in our Discord announcements channel so [chill-rust.ca](https:/
 
 - The `champions` branch holds `champions.json`, newest wipe first. Never delete it: past winners can't be recovered from anywhere else.
 - When a new wipe starts, the last saved leaders of the old one become its champions.
+
+## Map poll
+
+`poll.mjs` runs on the same timer and copies the newest map poll from our Discord poll channel, so the website can show it. Voting only happens on Discord.
+
+- It only copies the poll another bot posted: the question, closing time, RustMaps links and how many people voted for each. It never copies who voted, or anything else said in the channel.
+- Map pictures and monument counts come from RustMaps, with the `RUSTMAPS_API_KEY` Actions secret. The key is only used to look maps up. Without it, the poll shows no pictures.
+- The `poll` branch holds `poll.json`. Once a poll closes, its result stays there until the next one.
