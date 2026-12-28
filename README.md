@@ -16,3 +16,10 @@ Copies the posts in our Discord announcements channel so [chill-rust.ca](https:/
 - New articles ping the role in `newsRoleId`. Posts sent by hand show the role without pinging it.
 - To add the role and missing tags to older posts, run the workflow by hand with `tag_existing` ticked. Nobody is pinged. The bot needs Manage Posts for the tags, and only touches posts made by the news webhook.
 - `node news.mjs --preview` prints the newest article's post and every article's tags, without sending anything.
+
+## Hall of Fame
+
+`champions.mjs` runs on the same timer and saves who leads each leaderboard category this wipe, from GameSentry's public leaderboard. GameSentry doesn't keep past wipes, so this is the only record of the winners.
+
+- The `champions` branch holds `champions.json`, newest wipe first. Never delete it: past winners can't be recovered from anywhere else.
+- When a new wipe starts, the last saved leaders of the old one become its champions.

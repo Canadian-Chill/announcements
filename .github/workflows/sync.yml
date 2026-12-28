@@ -50,6 +50,27 @@ jobs:
         run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/sync.yml/enable"
         env:
           GH_TOKEN: ${{ github.token }}
+  champions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the champions saved last time
+        run: |
+          status=0
+          git ls-remote --exit-code --heads origin champions || status=$?
+          if [ "$status" = 0 ]; then git fetch --depth 1 origin champions && git worktree add -B champions out FETCH_HEAD
+          elif [ "$status" = 2 ]; then git worktree add --orphan -b champions out
+          else exit "$status"; fi
+      - name: Record who leads this wipe
+        run: node champions.mjs out/champions.json
+      - name: Save them if anything changed
+        run: |
+          cd out
+          git add -A
+          if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Update champions"
+          git push -q origin champions
   news:
     runs-on: ubuntu-latest
     timeout-minutes: 5
