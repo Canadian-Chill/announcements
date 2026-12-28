@@ -1,0 +1,92 @@
+{
+  "wipes": [
+    {
+      "startedAt": "2026-12-17T20:08:21.935094Z",
+      "kind": "map",
+      "mapSize": 4250,
+      "champions": [
+        {
+          "group": "overall",
+          "stat": "playtime",
+          "format": "duration",
+          "value": 367802,
+          "steamId": "76561198033188019",
+          "name": "✞Ghostmellow✞",
+          "avatar": "https://avatars.steamstatic.com/23a59c420fbc6ce07f8358ea882837d83b2fef3a_full.jpg"
+        },
+        {
+          "group": "building",
+          "stat": "building_total",
+          "format": "number",
+          "value": 9640,
+          "steamId": "76561198156516037",
+          "name": "Mr. X",
+          "avatar": "https://avatars.steamstatic.com/73a460cbac73ce373b4af15e5859267274351b01_full.jpg"
+        },
+        {
+          "group": "resources",
+          "stat": "resources",
+          "format": "number",
+          "value": 883155,
+          "steamId": "76561197987530315",
+          "name": "El Matou Qc",
+          "avatar": "https://avatars.steamstatic.com/0eeb7827e43b3747f2de197f02b6cb4367ef41a8_full.jpg"
+        },
+        {
+          "group": "farming",
+          "stat": "farming_total",
+          "format": "number",
+          "value": 76073,
+          "steamId": "76561198156516037",
+          "name": "Mr. X",
+          "avatar": "https://avatars.steamstatic.com/73a460cbac73ce373b4af15e5859267274351b01_full.jpg"
+        },
+        {
+          "group": "ranching",
+          "stat": "ranching_total",
+          "format": "number",
+          "value": 4705,
+          "steamId": "76561198033188019",
+          "name": "✞Ghostmellow✞",
+          "avatar": "https://avatars.steamstatic.com/23a59c420fbc6ce07f8358ea882837d83b2fef3a_full.jpg"
+        },
+        {
+          "group": "looting",
+          "stat": "looting_total",
+          "format": "number",
+          "value": 1049,
+          "steamId": "76561198059962740",
+          "name": "Chulent",
+          "avatar": "https://avatars.steamstatic.com/c037ae9146d468bcf6667799a33489e68c7162cd_full.jpg"
+        },
+        {
+          "group": "pve",
+          "stat": "pve",
+          "format": "number",
+          "value": 270,
+          "steamId": "76561198377749403",
+          "name": "50ShadesOfBob",
+          "avatar": "https://avatars.steamstatic.com/983f461a43abc8d5450a5c1985e3cbce03dc7055_full.jpg"
+        },
+        {
+          "group": "events",
+          "stat": "events_total",
+          "format": "number",
+          "value": 36,
+          "steamId": "76561198846359936",
+          "name": "pff",
+          "avatar": "https://avatars.steamstatic.com/5213d342e50ffdeb118eb992bfbd0fcfaff555e5_full.jpg"
+        },
+        {
+          "group": "combat",
+          "stat": "kills",
+          "format": "number",
+          "value": 2,
+          "steamId": "76561198720233260",
+          "name": "Bimgus Lord",
+          "avatar": "https://avatars.steamstatic.com/94909d0959cb59089f03dec67545025459cd0d4e_full.jpg"
+        }
+      ]
+    }
+  ]
+}
