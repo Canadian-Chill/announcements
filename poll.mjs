@@ -59,6 +59,14 @@ async function countPeople(messageId, reaction) {
   }
 }
 
+function countMonuments(monuments) {
+  const counts = {};
+  for (const { type } of monuments ?? []) counts[type] = (counts[type] ?? 0) + 1;
+  return counts;
+}
+
+const roundShares = (shares) => Object.fromEntries(Object.entries(shares ?? {}).map(([biome, share]) => [biome, Math.round(share)]));
+
 async function lookUpMap({ size, seed }) {
   if (!rustMapsKey) return {};
   const response = await fetch(`${rustMapsApi}/maps/${size}/${seed}`, { headers: { "X-API-Key": rustMapsKey }, signal: AbortSignal.timeout(15000) }).catch(() => null);
@@ -67,7 +75,7 @@ async function lookUpMap({ size, seed }) {
     return {};
   }
   const { data } = await response.json();
-  return { image: data.imageIconUrl ?? data.imageUrl ?? data.thumbnailUrl, monuments: data.totalMonuments, land: data.landPercentageOfMap };
+  return { image: data.imageIconUrl ?? data.imageUrl ?? data.thumbnailUrl, land: data.landPercentageOfMap, biomes: roundShares(data.biomePercentages), monuments: countMonuments(data.monuments) };
 }
 
 async function readSaved() {
@@ -87,8 +95,8 @@ async function readPoll(message, saved) {
     const known = saved?.choices.find((candidate) => candidate.url === choice.url);
     const { emoji, ...details } = choice;
     const reaction = message.reactions?.find((candidate) => candidate.emoji.name === emoji || (candidate.emoji.id && emoji.includes(candidate.emoji.id)));
-    const map = known?.image ? { image: known.image, monuments: known.monuments, land: known.land } : await lookUpMap(choice);
-    choices.push({ ...details, ...map, votes: reaction ? await countPeople(message.id, reaction) : 0 });
+    const isComplete = known?.image && typeof known.monuments === "object";
+    choices.push({ ...known, ...details, ...(isComplete ? {} : await lookUpMap(choice)), votes: reaction ? await countPeople(message.id, reaction) : 0 });
   }
   return { id: message.id, question: readQuestion(message), endsAt, final, choices };
 }
