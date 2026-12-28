@@ -1,0 +1,51 @@
+{
+  "poll": {
+    "id": "1585752234841608337",
+    "question": "Map Voting! \nPlace your votes for this coming Force Wipe's new map!",
+    "endsAt": "2026-12-31T20:13:14.000Z",
+    "final": false,
+    "choices": [
+      {
+        "letter": "A",
+        "url": "https://rustmaps.com/map/4250_304356404",
+        "size": 4250,
+        "seed": 304356404,
+        "image": "https://content.rustmaps.com/maps/291/e4a25a7f982d48d280fdd77d709dd4ab/map_icons.png",
+        "monuments": 208,
+        "land": 57,
+        "votes": 0
+      },
+      {
+        "letter": "B",
+        "url": "https://rustmaps.com/map/4500_2136122475",
+        "size": 4500,
+        "seed": 2136122475,
+        "image": "https://content.rustmaps.com/maps/291/46e3259abfd54b45affa9a746172c709/map_icons.png",
+        "monuments": 234,
+        "land": 60,
+        "votes": 3
+      },
+      {
+        "letter": "C",
+        "url": "https://rustmaps.com/map/4250_1311136623",
+        "size": 4250,
+        "seed": 1311136623,
+        "image": "https://content.rustmaps.com/maps/291/4b50642a03d44f9f830593951a3652ee/map_icons.png",
+        "monuments": 224,
+        "land": 58,
+        "votes": 0
+      },
+      {
+        "letter": "D",
+        "url": "https://rustmaps.com/map/4250_1844261624",
+        "size": 4250,
+        "seed": 1844261624,
+        "image": "https://content.rustmaps.com/maps/291/ef9f49430d104cab96b1441d2a3d1931/map_icons.png",
+        "monuments": 213,
+        "land": 57,
+        "votes": 0
+      }
+    ],
+    "link": "https://discord.com/channels/905134280177512458/1031636823987990560/1585752234841608337"
+  }
+}
