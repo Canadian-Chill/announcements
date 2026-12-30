@@ -56,7 +56,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        name: [champions, poll]
+        name: [champions, totals, poll]
     env:
       BRANCH: ${{ matrix.name }}
     steps:
@@ -68,7 +68,7 @@ jobs:
           if [ "$status" = 0 ]; then git fetch --depth 1 origin "$BRANCH" && git worktree add -B "$BRANCH" out FETCH_HEAD
           elif [ "$status" = 2 ]; then git worktree add --orphan -b "$BRANCH" out
           else exit "$status"; fi
-      - name: Record who leads this wipe, or the map poll
+      - name: Record who leads this wipe, its totals, or the map poll
         run: node "$BRANCH.mjs" "out/$BRANCH.json"
         env:
           DISCORD_BOT_TOKEN: ${{ matrix.name == 'poll' && secrets.DISCORD_BOT_TOKEN || '' }}

@@ -24,6 +24,13 @@ Copies the posts in our Discord announcements channel so [chill-rust.ca](https:/
 - The `champions` branch holds `champions.json`, newest wipe first. Never delete it: past winners can't be recovered from anywhere else.
 - When a new wipe starts, the last saved leaders of the old one become its champions.
 
+## Wipe totals
+
+`totals.mjs` runs on the same timer and adds up what all players did this wipe, such as rockets fired and animals killed, from the same leaderboard. It saves server totals only, never who did what.
+
+- The `totals` branch holds `totals.json`, newest wipe first. Never delete it: like the champions, past totals can't be recovered.
+- `playtime` is in seconds, and `longest_kill` is the longest single kill in metres.
+
 ## Map poll
 
 `poll.mjs` runs on the same timer and copies the newest map poll from our Discord poll channel, so the website can show it. Voting only happens on Discord.
