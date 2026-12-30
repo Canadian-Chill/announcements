@@ -93,3 +93,15 @@ jobs:
           TAG_EXISTING: ${{ inputs.tag_existing }}
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           GH_TOKEN: ${{ github.token }}
+  visitors:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Post yesterday's visitor report to Discord
+        run: node visitors.mjs
+        env:
+          CLOUDFLARE_ANALYTICS_TOKEN: ${{ secrets.CLOUDFLARE_ANALYTICS_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DISCORD_VISITORS_WEBHOOK: ${{ secrets.DISCORD_VISITORS_WEBHOOK }}
+          GH_TOKEN: ${{ github.token }}

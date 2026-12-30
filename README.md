@@ -38,3 +38,11 @@ Copies the posts in our Discord announcements channel so [chill-rust.ca](https:/
 - It only copies the poll another bot posted: the question, closing time, RustMaps links and how many people voted for each. It never copies who voted, or anything else said in the channel.
 - Map pictures, land types and monuments come from RustMaps, with the `RUSTMAPS_API_KEY` Actions secret. The key is only used to look maps up. Without it, the poll shows no pictures.
 - The `poll` branch holds `poll.json`. Once a poll closes, its result stays there until the next one.
+
+## Visitor report
+
+`visitors.mjs` runs on the same timer. From 9 AM Eastern it posts yesterday's website visits to a private Discord channel, once a day, from Cloudflare Web Analytics.
+
+- It needs three Actions secrets: `CLOUDFLARE_ANALYTICS_TOKEN` (read-only analytics), `CLOUDFLARE_ACCOUNT_ID` and `DISCORD_VISITORS_WEBHOOK`. Without them, nothing is posted.
+- `visitors-posted.json` holds the last day posted, so no report goes out twice.
+- This repo and its run logs are public, so the script never prints visitor numbers there. `node visitors.mjs --preview` prints a report on your own computer without sending it.
