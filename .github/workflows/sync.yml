@@ -105,3 +105,13 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           DISCORD_VISITORS_WEBHOOK: ${{ secrets.DISCORD_VISITORS_WEBHOOK }}
           GH_TOKEN: ${{ github.token }}
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the website and report problems to Discord
+        run: node health.mjs
+        env:
+          DISCORD_ALERTS_WEBHOOK: ${{ secrets.DISCORD_ALERTS_WEBHOOK }}
+          GH_TOKEN: ${{ github.token }}

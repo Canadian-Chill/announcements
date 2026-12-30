@@ -47,3 +47,13 @@ Copies the posts in our Discord announcements channel so [chill-rust.ca](https:/
 - `visitors-posted.json` holds the last day posted and its Discord message, so no report goes out twice.
 - "Since launch" adds each day to the total in the last report, because Cloudflare forgets visits after about six months. If that message is deleted, it recounts from Cloudflare.
 - This repo and its run logs are public, so the script never prints visitor numbers there. `node visitors.mjs --preview` prints a report on your own computer without sending it.
+
+## Website problem alerts
+
+`health.mjs` runs on the same timer. It checks that chill-rust.ca opens and its live information is still arriving, and posts to a private Discord channel only when something breaks or is fixed.
+
+- A problem has to last at least 10 minutes, so it's seen on two runs in a row. The Rust server gets 40 minutes, because wipes and restarts take it down for a while.
+- `health.json` holds the open problems, so each one is posted once.
+- It needs the `DISCORD_ALERTS_WEBHOOK` Actions secret. Without it, nothing is checked.
+- `node health.mjs --preview` runs the checks and `node health.mjs --sample` prints example alerts. Neither sends anything.
+- It can't report its own timer stopping. A missing daily visitor report is the sign of that.
