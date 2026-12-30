@@ -7,7 +7,10 @@ const webhook = process.env.DISCORD_VISITORS_WEBHOOK?.trim();
 const preview = process.argv.includes("--preview") && !process.env.GITHUB_ACTIONS;
 const postedFile = "visitors-posted.json";
 const timeZone = "America/Toronto";
-const sendFromHour = 9;
+// Each report covers the 24 hours up to this time, Eastern.
+const reportHour = 20;
+// Cloudflare needs a few minutes to count the last visits.
+const settleMs = 10 * 60 * 1000;
 const launchDay = "2026-12-21";
 const totalField = "Since launch";
 const accent = 0x7dd3fc;
@@ -27,12 +30,18 @@ const localDay = (date) => date.toLocaleDateString("en-CA", { timeZone });
 const localHour = (date) => Number(date.toLocaleString("en-US", { timeZone, hour: "numeric", hourCycle: "h23" }));
 const shiftDay = (day, days) => new Date(Date.parse(day + "T12:00:00Z") + days * 86400000).toISOString().slice(0, 10);
 
-function startOf(day) {
+function endOf(day) {
   for (const offset of [4, 5]) {
-    const date = new Date(`${day}T0${offset}:00:00Z`);
-    if (localDay(date) === day && localHour(date) === 0) return date;
+    const date = new Date(Date.parse(day + "T00:00:00Z") + (reportHour + offset) * 3600000);
+    if (localDay(date) === day && localHour(date) === reportHour) return date;
   }
-  throw Error("Couldn't find midnight on " + day);
+  throw Error("Couldn't find the end of " + day);
+}
+
+function latestDay(now) {
+  const settled = new Date(now - settleMs);
+  const today = localDay(settled);
+  return localHour(settled) >= reportHour ? today : shiftDay(today, -1);
 }
 
 async function loadPages() {
@@ -44,7 +53,7 @@ async function loadPages() {
 }
 
 async function loadDay(day, pages) {
-  const filter = { datetime_geq: startOf(day).toISOString(), datetime_lt: startOf(shiftDay(day, 1)).toISOString() };
+  const filter = { datetime_geq: endOf(shiftDay(day, -1)).toISOString(), datetime_lt: endOf(day).toISOString() };
   const response = await request(cloudflareApi, {
     method: "POST",
     headers: { Authorization: "Bearer " + token.trim(), "Content-Type": "application/json" },
@@ -150,7 +159,7 @@ function toMessage(day, rows, before, sinceLaunch) {
     description: `**${plural(visits, "visit")}**, ${compared(visits, total(before, "visits"))}\n**${plural(views, "page")}** viewed`,
     fields,
     color: accent,
-    footer: { text: "From Cloudflare. Known bot pages and most EU visitors aren't counted." },
+    footer: { text: "The 24 hours up to 8 PM Eastern, from Cloudflare. Known bot pages and most EU visitors aren't counted." },
   };
   return { username: "Website Visitors", embeds: [embed], allowed_mentions: { parse: [] } };
 }
@@ -177,11 +186,9 @@ async function buildReport(day, last) {
 }
 
 async function run() {
-  const now = new Date();
-  const day = shiftDay(localDay(now), -1);
+  const day = latestDay(new Date());
   if (preview) return console.log(JSON.stringify(await buildReport(day), null, 2));
   if (!webhook || !token || !account) return console.log("The visitor report isn't set up, so nothing is posted.");
-  if (localHour(now) < sendFromHour) return console.log("Too early for the visitor report.");
   const { content, sha } = await github();
   const last = JSON.parse(Buffer.from(content, "base64").toString("utf8"));
   if (last.day >= day) return console.log("The visitor report is already posted.");

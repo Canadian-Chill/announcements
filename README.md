@@ -41,7 +41,7 @@ Copies the posts in our Discord announcements channel so [chill-rust.ca](https:/
 
 ## Visitor report
 
-`visitors.mjs` runs on the same timer. From 9 AM Eastern it posts yesterday's website visits to a private Discord channel, once a day, from Cloudflare Web Analytics.
+`visitors.mjs` runs on the same timer. Soon after 8 PM Eastern it posts the last 24 hours of website visits to a private Discord channel, once a day, from Cloudflare Web Analytics.
 
 - It needs three Actions secrets: `CLOUDFLARE_ANALYTICS_TOKEN` (read-only analytics), `CLOUDFLARE_ACCOUNT_ID` and `DISCORD_VISITORS_WEBHOOK`. Without them, nothing is posted.
 - `visitors-posted.json` holds the last day posted and its Discord message, so no report goes out twice.
