@@ -44,5 +44,6 @@ Copies the posts in our Discord announcements channel so [chill-rust.ca](https:/
 `visitors.mjs` runs on the same timer. From 9 AM Eastern it posts yesterday's website visits to a private Discord channel, once a day, from Cloudflare Web Analytics.
 
 - It needs three Actions secrets: `CLOUDFLARE_ANALYTICS_TOKEN` (read-only analytics), `CLOUDFLARE_ACCOUNT_ID` and `DISCORD_VISITORS_WEBHOOK`. Without them, nothing is posted.
-- `visitors-posted.json` holds the last day posted, so no report goes out twice.
+- `visitors-posted.json` holds the last day posted and its Discord message, so no report goes out twice.
+- "Since launch" adds each day to the total in the last report, because Cloudflare forgets visits after about six months. If that message is deleted, it recounts from Cloudflare.
 - This repo and its run logs are public, so the script never prints visitor numbers there. `node visitors.mjs --preview` prints a report on your own computer without sending it.

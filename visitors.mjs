@@ -8,6 +8,8 @@ const preview = process.argv.includes("--preview") && !process.env.GITHUB_ACTION
 const postedFile = "visitors-posted.json";
 const timeZone = "America/Toronto";
 const sendFromHour = 9;
+const launchDay = "2026-12-21";
+const totalField = "Since launch";
 const accent = 0x7dd3fc;
 const ownHosts = ["chill-rust.ca", "www.chill-rust.ca"];
 const rowLimit = 5000;
@@ -97,7 +99,37 @@ function compared(visits, before) {
   return `${visits > before ? "up" : "down"} ${Math.abs(visits - before)} from the day before`;
 }
 
-function toMessage(day, rows, before) {
+async function addDays(from, to, pages, start) {
+  const sum = { ...start };
+  for (let day = from; day <= to; day = shiftDay(day, 1)) {
+    const rows = await loadDay(day, pages);
+    sum.visits += total(rows, "visits");
+    sum.views += total(rows, "views");
+  }
+  return sum;
+}
+
+async function readTotal(messageId) {
+  if (!messageId) return null;
+  const response = await request(`${webhook}/messages/${messageId}`);
+  if (!response.ok) return null;
+  const field = (await response.json()).embeds?.[0]?.fields?.find(({ name }) => name === totalField);
+  const [visits, views] = (field?.value.replaceAll(",", "").match(/\d+/g) ?? []).map(Number);
+  return views === undefined ? null : { visits, views };
+}
+
+// Cloudflare forgets visits after about six months, so each report adds to the total in the last one and only recounts if that's gone.
+async function runningTotal(day, pages, last) {
+  try {
+    const saved = await readTotal(last?.message);
+    return await (saved ? addDays(shiftDay(last.day, 1), day, pages, saved) : addDays(launchDay, day, pages, { visits: 0, views: 0 }));
+  } catch (error) {
+    console.log("Leaving out the running total: " + error.message);
+    return null;
+  }
+}
+
+function toMessage(day, rows, before, sinceLaunch) {
   const visits = total(rows, "visits");
   const views = total(rows, "views");
   const inline = (entries, name) => entries.map(([key, count]) => `${name(key)} ${count}`).join(" · ");
@@ -105,6 +137,7 @@ function toMessage(day, rows, before) {
   const outside = rows.filter((row) => !ownHosts.includes(row.refererHost)).map((row) => ({ ...row, refererHost: sourceName(row.refererHost) }));
   const phones = total(rows.filter((row) => row.deviceType !== "desktop"), "visits");
   const fields = [
+    { name: totalField, value: sinceLaunch ? `${plural(sinceLaunch.visits, "visit")} · ${plural(sinceLaunch.views, "page")} viewed` : "" },
     { name: "Most viewed pages", value: list(top(rows, "requestPath", "views", 8), pageName) },
     { name: "Came from", value: inline(top(outside, "refererHost", "visits", 5), (name) => name) },
     { name: "Countries", value: inline(top(rows, "countryName", "visits", 5), countryName) },
@@ -131,16 +164,16 @@ async function github(options = {}) {
   return response.json();
 }
 
-async function savePosted(day, sha, message) {
-  const content = Buffer.from(JSON.stringify({ day }) + "\n").toString("base64");
+async function savePosted(posted, sha, message) {
+  const content = Buffer.from(JSON.stringify(posted) + "\n").toString("base64");
   const saved = await github({ method: "PUT", body: JSON.stringify({ message, content, sha }) });
   return saved.content.sha;
 }
 
-async function buildReport(day) {
+async function buildReport(day, last) {
   const pages = await loadPages();
-  const [rows, before] = await Promise.all([loadDay(day, pages), loadDay(shiftDay(day, -1), pages)]);
-  return toMessage(day, rows, before);
+  const [rows, before, sinceLaunch] = await Promise.all([loadDay(day, pages), loadDay(shiftDay(day, -1), pages), runningTotal(day, pages, last)]);
+  return toMessage(day, rows, before, sinceLaunch);
 }
 
 async function run() {
@@ -150,13 +183,17 @@ async function run() {
   if (!webhook || !token || !account) return console.log("The visitor report isn't set up, so nothing is posted.");
   if (localHour(now) < sendFromHour) return console.log("Too early for the visitor report.");
   const { content, sha } = await github();
-  const last = JSON.parse(Buffer.from(content, "base64").toString("utf8")).day;
-  if (last >= day) return console.log("The visitor report is already posted.");
-  const message = await buildReport(day);
+  const last = JSON.parse(Buffer.from(content, "base64").toString("utf8"));
+  if (last.day >= day) return console.log("The visitor report is already posted.");
+  const message = await buildReport(day, last);
   // Saved before posting, so a failed save can never post the same report every 15 minutes.
-  const savedSha = await savePosted(day, sha, "Post the visitor report");
+  const savedSha = await savePosted({ day }, sha, "Post the visitor report");
   const response = await request(webhook + "?wait=true", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(message) });
-  if (response.ok) return console.log("Visitor report posted.");
+  if (response.ok) {
+    console.log("Visitor report posted.");
+    await savePosted({ day, message: (await response.json()).id }, savedSha, "Remember the visitor report's message");
+    return;
+  }
   if (response.status < 500) await savePosted(last, savedSha, "Try the visitor report again later");
   throw Error("Discord answered " + response.status);
 }
