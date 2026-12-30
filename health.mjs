@@ -230,7 +230,7 @@ function toMessage({ broken, fixed }, now) {
       color: fixedColour,
     });
   }
-  return { embeds, allowed_mentions: { parse: [] } };
+  return { username: "Website Alerts", embeds, allowed_mentions: { parse: [] } };
 }
 
 async function saveState(state, sha, message) {

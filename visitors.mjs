@@ -152,7 +152,7 @@ function toMessage(day, rows, before, sinceLaunch) {
     color: accent,
     footer: { text: "From Cloudflare. Known bot pages and most EU visitors aren't counted." },
   };
-  return { embeds: [embed], allowed_mentions: { parse: [] } };
+  return { username: "Website Visitors", embeds: [embed], allowed_mentions: { parse: [] } };
 }
 
 async function github(options = {}) {
