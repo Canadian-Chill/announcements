@@ -9,7 +9,7 @@
           "group": "overall",
           "stat": "playtime",
           "format": "duration",
-          "value": 427492,
+          "value": 428092,
           "steamId": "76561198033188019",
           "name": "✞Ghostmellow✞",
           "avatar": "https://avatars.steamstatic.com/23a59c420fbc6ce07f8358ea882837d83b2fef3a_full.jpg"
@@ -18,7 +18,7 @@
           "group": "building",
           "stat": "building_total",
           "format": "number",
-          "value": 10885,
+          "value": 11003,
           "steamId": "76561198156516037",
           "name": "Mr. X",
           "avatar": "https://avatars.steamstatic.com/73a460cbac73ce373b4af15e5859267274351b01_full.jpg"
@@ -36,7 +36,7 @@
           "group": "farming",
           "stat": "farming_total",
           "format": "number",
-          "value": 87478,
+          "value": 87528,
           "steamId": "76561198156516037",
           "name": "Mr. X",
           "avatar": "https://avatars.steamstatic.com/73a460cbac73ce373b4af15e5859267274351b01_full.jpg"
