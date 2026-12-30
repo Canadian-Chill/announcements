@@ -9,7 +9,7 @@ const { GH_TOKEN: githubToken, GITHUB_REPOSITORY: repository } = process.env;
 const webhook = process.env.DISCORD_ALERTS_WEBHOOK?.trim();
 const preview = process.argv.includes("--preview");
 const stateFile = "health.json";
-const pages = ["/", "/server", "/map", "/leaderboard", "/events", "/store", "/news", "/rules"];
+const pages = ["/", "/server", "/map", "/leaderboard", "/events", "/store", "/news", "/rules", "/tools/rule-checker", "/tools/crop-genes", "/tools/upkeep"];
 const minuteMs = 60 * 1000;
 // Long enough that a problem has to be seen on two runs in a row, so a deploy or a hiccup stays quiet.
 const patience = 10;
