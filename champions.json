@@ -9,7 +9,7 @@
           "group": "overall",
           "stat": "playtime",
           "format": "duration",
-          "value": 475044,
+          "value": 475944,
           "steamId": "76561198033188019",
           "name": "✞Ghostmellow✞",
           "avatar": "https://avatars.steamstatic.com/23a59c420fbc6ce07f8358ea882837d83b2fef3a_full.jpg"
@@ -45,7 +45,7 @@
           "group": "ranching",
           "stat": "ranching_total",
           "format": "number",
-          "value": 5355,
+          "value": 5370,
           "steamId": "76561198033188019",
           "name": "✞Ghostmellow✞",
           "avatar": "https://avatars.steamstatic.com/23a59c420fbc6ce07f8358ea882837d83b2fef3a_full.jpg"
@@ -81,7 +81,7 @@
           "group": "combat",
           "stat": "kills",
           "format": "number",
-          "value": 4,
+          "value": 5,
           "steamId": "76561199598966148",
           "name": "Rince",
           "avatar": "https://avatars.steamstatic.com/443297a74184c77de6c3ecc59a521403db3452d1_full.jpg"
