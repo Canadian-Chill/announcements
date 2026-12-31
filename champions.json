@@ -9,7 +9,7 @@
           "group": "overall",
           "stat": "playtime",
           "format": "duration",
-          "value": 478224,
+          "value": 479544,
           "steamId": "76561198033188019",
           "name": "✞Ghostmellow✞",
           "avatar": "https://avatars.steamstatic.com/23a59c420fbc6ce07f8358ea882837d83b2fef3a_full.jpg"
@@ -18,7 +18,7 @@
           "group": "building",
           "stat": "building_total",
           "format": "number",
-          "value": 12613,
+          "value": 12619,
           "steamId": "76561198156516037",
           "name": "Mr. X",
           "avatar": "https://avatars.steamstatic.com/73a460cbac73ce373b4af15e5859267274351b01_full.jpg"
@@ -63,7 +63,7 @@
           "group": "pve",
           "stat": "pve",
           "format": "number",
-          "value": 334,
+          "value": 342,
           "steamId": "76561198377749403",
           "name": "50ShadesOfBob",
           "avatar": "https://avatars.steamstatic.com/983f461a43abc8d5450a5c1985e3cbce03dc7055_full.jpg"
