@@ -9,7 +9,7 @@
           "group": "overall",
           "stat": "playtime",
           "format": "duration",
-          "value": 474084,
+          "value": 475044,
           "steamId": "76561198033188019",
           "name": "✞Ghostmellow✞",
           "avatar": "https://avatars.steamstatic.com/23a59c420fbc6ce07f8358ea882837d83b2fef3a_full.jpg"
@@ -18,7 +18,7 @@
           "group": "building",
           "stat": "building_total",
           "format": "number",
-          "value": 12585,
+          "value": 12598,
           "steamId": "76561198156516037",
           "name": "Mr. X",
           "avatar": "https://avatars.steamstatic.com/73a460cbac73ce373b4af15e5859267274351b01_full.jpg"
@@ -45,7 +45,7 @@
           "group": "ranching",
           "stat": "ranching_total",
           "format": "number",
-          "value": 5339,
+          "value": 5355,
           "steamId": "76561198033188019",
           "name": "✞Ghostmellow✞",
           "avatar": "https://avatars.steamstatic.com/23a59c420fbc6ce07f8358ea882837d83b2fef3a_full.jpg"
@@ -63,7 +63,7 @@
           "group": "pve",
           "stat": "pve",
           "format": "number",
-          "value": 328,
+          "value": 329,
           "steamId": "76561198377749403",
           "name": "50ShadesOfBob",
           "avatar": "https://avatars.steamstatic.com/983f461a43abc8d5450a5c1985e3cbce03dc7055_full.jpg"
@@ -82,9 +82,9 @@
           "stat": "kills",
           "format": "number",
           "value": 4,
-          "steamId": "76561197995189979",
-          "name": "Bryan",
-          "avatar": "https://avatars.steamstatic.com/a81e68f2157d0f07b6fd0a7d0dfd328dc976aad7_full.jpg"
+          "steamId": "76561199598966148",
+          "name": "Rince",
+          "avatar": "https://avatars.steamstatic.com/443297a74184c77de6c3ecc59a521403db3452d1_full.jpg"
         }
       ]
     }
