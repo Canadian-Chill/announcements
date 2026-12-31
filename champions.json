@@ -9,7 +9,7 @@
           "group": "overall",
           "stat": "playtime",
           "format": "duration",
-          "value": 471444,
+          "value": 472404,
           "steamId": "76561198033188019",
           "name": "✞Ghostmellow✞",
           "avatar": "https://avatars.steamstatic.com/23a59c420fbc6ce07f8358ea882837d83b2fef3a_full.jpg"
@@ -45,7 +45,7 @@
           "group": "ranching",
           "stat": "ranching_total",
           "format": "number",
-          "value": 5295,
+          "value": 5311,
           "steamId": "76561198033188019",
           "name": "✞Ghostmellow✞",
           "avatar": "https://avatars.steamstatic.com/23a59c420fbc6ce07f8358ea882837d83b2fef3a_full.jpg"
@@ -81,10 +81,10 @@
           "group": "combat",
           "stat": "kills",
           "format": "number",
-          "value": 2,
-          "steamId": "76561198720233260",
-          "name": "Bimgus Lord",
-          "avatar": "https://avatars.steamstatic.com/94909d0959cb59089f03dec67545025459cd0d4e_full.jpg"
+          "value": 3,
+          "steamId": "76561197995189979",
+          "name": "Bryan",
+          "avatar": "https://avatars.steamstatic.com/a81e68f2157d0f07b6fd0a7d0dfd328dc976aad7_full.jpg"
         }
       ]
     }
